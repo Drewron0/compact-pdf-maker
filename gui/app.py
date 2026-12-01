@@ -141,7 +141,9 @@ class HandoutGeneratorApp:
             return
 
         self.controls_panel.load_btn.config(state=tk.DISABLED)
-        self.status_var.set(f"Extracting slides from {len(pdf_paths)} file(s). Please wait...")
+        self.status_var.set(
+            f"Loading slides from {len(pdf_paths)} file(s). Please wait..."
+        )
         self.root.update_idletasks()
 
         try:
@@ -154,7 +156,10 @@ class HandoutGeneratorApp:
             self.review_panel.load_slides(slides)
             self.notebook.select(self.review_panel)
             self.root.focus_set()
-            self.status_var.set(f"Loaded {len(slides)} slides from {len(pdf_paths)} PDF(s). Ready for review.")
+            self.status_var.set(
+                f"Loaded {len(slides)} slides from {len(pdf_paths)} file(s). Ready for review."
+            )
+            
         except Exception as e:
             messagebox.showerror("Error Loading PDFs", f"An error occurred while loading slides:\n{str(e)}")
             self.status_var.set("Error loading PDFs.")
@@ -183,7 +188,8 @@ class HandoutGeneratorApp:
                 output_path,
                 cols=cols,
                 rows=rows,
-                landscape=landscape
+                landscape=landscape,
+                show_file_titles=self.controls_panel.get_show_file_titles(),
             )
 
             if pages == 0:

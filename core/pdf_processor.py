@@ -2,23 +2,39 @@ import os
 import math
 from typing import List, Dict, Any, Tuple
 import pymupdf
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 _EXTRACT_DPI = 110
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
 
 
 def load_slides_from_files(pdf_paths: List[str]) -> List[Dict[str, Any]]:
     """
-    Extracts pages as PIL Images from the provided PDF file paths.
-    Returns a list of slide dicts: {'img', 'file_name', 'slide_num', 'kept'}
+    Extracts pages/images as PIL Images from the provided PDF and image file paths.
+    Returns a list of slide dicts: {'img', 'file_name', 'file_path', 'slide_num', 'kept'}
     """
     raw_slides = []
     for file_path in pdf_paths:
-        if not os.path.exists(file_path):
+        abs_path = os.path.abspath(file_path)
+        if not os.path.isfile(abs_path):
             continue
-        file_name = os.path.basename(file_path)
-        doc = pymupdf.open(file_path)
+        file_name = os.path.basename(abs_path)
+        ext = os.path.splitext(file_name)[1].lower()
+
+        if ext in IMAGE_EXTENSIONS:
+            with Image.open(abs_path) as opened_img:
+                img = ImageOps.exif_transpose(opened_img).convert("RGB")
+            raw_slides.append({
+                "img": img,
+                "file_name": file_name,
+                "file_path": abs_path,
+                "slide_num": 1,
+                "kept": True,
+            })
+            continue
+
+        doc = pymupdf.open(abs_path)
         try:
             for slide_idx in range(len(doc)):
                 page = doc.load_page(slide_idx)
@@ -27,6 +43,7 @@ def load_slides_from_files(pdf_paths: List[str]) -> List[Dict[str, Any]]:
                 raw_slides.append({
                     "img": img,
                     "file_name": file_name,
+                    "file_path": abs_path,
                     "slide_num": slide_idx + 1,
                     "kept": True
                 })
@@ -104,19 +121,24 @@ def compile_handout_pdf(
     output_path: str,
     cols: int,
     rows: int,
-    landscape: bool
+    landscape: bool,
+    show_file_titles: bool = True,
 ) -> int:
     """
     Compiles the kept slides into a printable grid PDF.
     Returns total pages generated (0 if nothing to compile).
     """
     final_slides = []
-    seen_pdfs: set = set()
+    seen_files: set = set()
     for slide in slides:
         if slide.get('kept', True):
             fname = slide["file_name"]
-            title = os.path.splitext(fname)[0] if fname not in seen_pdfs else ""
-            seen_pdfs.add(fname)
+            file_key = slide.get("file_path", fname)
+            if show_file_titles and file_key not in seen_files:
+                title = os.path.splitext(fname)[0]
+            else:
+                title = ""
+            seen_files.add(file_key)
             final_slides.append({"img": slide["img"], "title": title})
 
     if not final_slides:

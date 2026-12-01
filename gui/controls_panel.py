@@ -31,6 +31,8 @@ class ControlsPanel(ttk.Frame):
         self.rows_var = tk.IntVar(value=3)
         self.landscape_var = tk.BooleanVar(value=True)
 
+        self.show_file_titles_var = tk.BooleanVar(value=True)
+
         self._build_ui()
 
     def _build_ui(self):
@@ -163,6 +165,12 @@ class ControlsPanel(ttk.Frame):
             command=self.on_layout_change_callback
         ).pack(anchor="w", pady=6)
 
+        ttk.Checkbutton(
+            scroll_content,
+            text="Show File Titles",
+            variable=self.show_file_titles_var,
+        ).pack(anchor="w", pady=(6, 0))
+
         self.load_btn = ttk.Button(
             scroll_content, text="Load PDFs & Review Slides",
             command=self.on_load_callback,
@@ -185,18 +193,24 @@ class ControlsPanel(ttk.Frame):
             self._refresh_roster_view()
 
     def _browse_folder(self):
-        path = filedialog.askdirectory(title="Select Folder with PDFs", initialdir=self.saved_folder_path)
+        initial_dir = self.saved_folder_path if os.path.isdir(self.saved_folder_path) else os.path.expanduser("~")
+        path = filedialog.askdirectory(title="Select Folder with PDFs", initialdir=initial_dir)
         if path:
             abs_path = os.path.abspath(path)
             self.saved_folder_path = abs_path
             self.folder_path_var.set(abs_path)
 
     def _add_files_to_roster(self):
-        initial_dir = self.saved_folder_path if os.path.isdir(self.saved_folder_path) else os.getcwd()
+        initial_dir = self.saved_folder_path if os.path.isdir(self.saved_folder_path) else os.path.expanduser("~")
         files = filedialog.askopenfilenames(
-            title="Select PDF Files to Add to Roster",
+            title="Select PDF and Image Files to Add",
             initialdir=initial_dir,
-            filetypes=[("PDF Files", "*.pdf")]
+            filetypes=[
+                ("Supported Files", "*.pdf *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp"),
+                ("PDF Files", "*.pdf"),
+                ("Image Files", "*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp"),
+                ("All Files", "*.*"),
+            ],
         )
         if files:
             for f in files:
@@ -224,27 +238,45 @@ class ControlsPanel(ttk.Frame):
         self.roster_count_lbl.config(text=f"Selected Files ({len(self.saved_files_list)}):")
 
     def _browse_output(self):
-        path = filedialog.askdirectory(title="Select Output Folder", initialdir=self.output_dir_var.get())
+        current_out = self.output_dir_var.get().strip()
+        initial_dir = current_out if os.path.isdir(current_out) else os.path.expanduser("~")
+        path = filedialog.askdirectory(title="Select Output Folder", initialdir=initial_dir)
         if path:
             self.output_dir_var.set(os.path.abspath(path))
 
+    def get_show_file_titles(self) -> bool:
+        return self.show_file_titles_var.get()
+
     def get_selected_pdf_paths(self) -> List[str]:
-        """Returns list of PDF file paths based on active input mode."""
-        mode = self.input_mode_var.get()
-        if mode == "folder":
+        """Returns PDF and image paths based on the active input mode."""
+        supported_extensions = {
+            ".pdf", ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"
+        }
+
+        if self.input_mode_var.get() == "folder":
             folder = self.folder_path_var.get().strip()
             self.saved_folder_path = folder
+
             if not os.path.isdir(folder):
-                messagebox.showerror("Invalid Folder", f"The folder does not exist:\n{folder}")
+                messagebox.showerror(
+                    "Invalid Folder",
+                    f"The folder does not exist:\n{folder}"
+                )
                 return []
-            pdfs = [
-                os.path.join(folder, f)
-                for f in sorted(os.listdir(folder))
-                if f.lower().endswith('.pdf')
+
+            return [
+                os.path.join(folder, filename)
+                for filename in sorted(os.listdir(folder))
+                if os.path.splitext(filename)[1].lower() in supported_extensions
+                and os.path.isfile(os.path.join(folder, filename))
             ]
-            return pdfs
-        else:
-            return [f for f in self.saved_files_list if os.path.exists(f)]
+
+        return [
+            file_path
+            for file_path in self.saved_files_list
+            if os.path.isfile(file_path)
+            and os.path.splitext(file_path)[1].lower() in supported_extensions
+        ]
 
     def get_layout_config(self):
         try:
