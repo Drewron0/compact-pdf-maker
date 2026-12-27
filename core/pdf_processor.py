@@ -2,16 +2,30 @@ import os
 import math
 from typing import List, Dict, Any, Tuple
 import pymupdf
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageSequence
 
 
 _EXTRACT_DPI = 110
-IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp", ".gif"}
+DOCUMENT_EXTENSIONS = {".pdf", ".xps", ".svg"}
+SUPPORTED_EXTENSIONS = DOCUMENT_EXTENSIONS | IMAGE_EXTENSIONS
+
+MARGIN_PRESETS: Dict[str, Tuple[int, int, int, int, int]] = {
+    # mode: (margin_x, margin_top, margin_bottom, padding_x, padding_y)
+    "borderless": (4, 4, 28, 4, 4),
+    "minimal": (8, 8, 32, 6, 6),
+    "normal": (24, 28, 48, 12, 12),
+}
+
+
+def get_layout_spacing(margin_mode: str = "minimal") -> Tuple[int, int, int, int, int]:
+    """Returns (margin_x, margin_top, margin_bottom, padding_x, padding_y) for a margin preset."""
+    return MARGIN_PRESETS.get(margin_mode, MARGIN_PRESETS["minimal"])
 
 
 def load_slides_from_files(pdf_paths: List[str]) -> List[Dict[str, Any]]:
     """
-    Extracts pages/images as PIL Images from the provided PDF and image file paths.
+    Extracts pages/images as PIL Images from the provided document and image file paths.
     Returns a list of slide dicts: {'img', 'file_name', 'file_path', 'slide_num', 'kept'}
     """
     raw_slides = []
@@ -24,14 +38,15 @@ def load_slides_from_files(pdf_paths: List[str]) -> List[Dict[str, Any]]:
 
         if ext in IMAGE_EXTENSIONS:
             with Image.open(abs_path) as opened_img:
-                img = ImageOps.exif_transpose(opened_img).convert("RGB")
-            raw_slides.append({
-                "img": img,
-                "file_name": file_name,
-                "file_path": abs_path,
-                "slide_num": 1,
-                "kept": True,
-            })
+                for frame_idx, frame in enumerate(ImageSequence.Iterator(opened_img)):
+                    img = ImageOps.exif_transpose(frame).convert("RGB")
+                    raw_slides.append({
+                        "img": img,
+                        "file_name": file_name,
+                        "file_path": abs_path,
+                        "slide_num": frame_idx + 1,
+                        "kept": True,
+                    })
             continue
 
         doc = pymupdf.open(abs_path)
@@ -52,7 +67,13 @@ def load_slides_from_files(pdf_paths: List[str]) -> List[Dict[str, Any]]:
     return raw_slides
 
 
-def generate_layout_preview(cols: int, rows: int, landscape: bool, max_size: Tuple[int, int] = (600, 600)) -> Image.Image:
+def generate_layout_preview(
+    cols: int,
+    rows: int,
+    landscape: bool,
+    max_size: Tuple[int, int] = (600, 600),
+    margin_mode: str = "minimal",
+) -> Image.Image:
     """
     Generates a visual diagram representing the handout layout grid.
     """
@@ -63,8 +84,7 @@ def generate_layout_preview(cols: int, rows: int, landscape: bool, max_size: Tup
     canvas = Image.new('RGB', (A4_W, A4_H), 'white')
     draw = ImageDraw.Draw(canvas)
 
-    MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM = 30, 40, 70
-    PADDING_X, PADDING_Y = 15, 15
+    MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM, PADDING_X, PADDING_Y = get_layout_spacing(margin_mode)
     slot_w = (A4_W - (2 * MARGIN_X) - (cols - 1) * PADDING_X) // cols
     slot_h = (A4_H - MARGIN_TOP - MARGIN_BOTTOM - (rows - 1) * PADDING_Y) // rows
 
@@ -123,6 +143,7 @@ def compile_handout_pdf(
     rows: int,
     landscape: bool,
     show_file_titles: bool = True,
+    margin_mode: str = "minimal",
 ) -> int:
     """
     Compiles the kept slides into a printable grid PDF.
@@ -147,12 +168,12 @@ def compile_handout_pdf(
     cols = max(1, cols)
     rows = max(1, rows)
     A4_W, A4_H = (3508, 2480) if landscape else (2480, 3508)
-    MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM = 30, 40, 70
-    PADDING_X, PADDING_Y = 15, 15
+    MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM, PADDING_X, PADDING_Y = get_layout_spacing(margin_mode)
+    TITLE_H = 38
 
     try:
-        font = ImageFont.truetype("arial.ttf", 45)
-        page_font = ImageFont.truetype("arial.ttf", 40)
+        font = ImageFont.truetype("arial.ttf", 32)
+        page_font = ImageFont.truetype("arial.ttf", 22)
     except IOError:
         font = ImageFont.load_default()
         page_font = font
@@ -175,13 +196,9 @@ def compile_handout_pdf(
                 break
 
             slide = final_slides[global_idx]
-            display_img = slide["img"].copy()
-            display_img.thumbnail((slot_w, slot_h), Image.Resampling.LANCZOS)
-
             r, c = i // cols, i % cols
             x = MARGIN_X + c * (slot_w + PADDING_X)
             y = MARGIN_TOP + r * (slot_h + PADDING_Y)
-            x_offset = x + (slot_w - display_img.width) // 2
 
             if slide["title"]:
                 try:
@@ -190,9 +207,16 @@ def compile_handout_pdf(
                 except AttributeError:
                     text_w = draw.textsize(slide["title"], font=font)[0]
                 draw.text((x + (slot_w - text_w) // 2, y), slide["title"], fill="darkblue", font=font)
-                y_offset = y + 55
+                img_avail_h = max(1, slot_h - TITLE_H)
+                img_area_y = y + TITLE_H
             else:
-                y_offset = y + (slot_h - display_img.height) // 2
+                img_avail_h = slot_h
+                img_area_y = y
+
+            display_img = slide["img"].copy()
+            display_img.thumbnail((slot_w, img_avail_h), Image.Resampling.LANCZOS)
+            x_offset = x + (slot_w - display_img.width) // 2
+            y_offset = img_area_y + (img_avail_h - display_img.height) // 2
 
             canvas.paste(display_img, (x_offset, y_offset))
 
@@ -202,7 +226,7 @@ def compile_handout_pdf(
             text_w = bbox[2] - bbox[0]
         except AttributeError:
             text_w = draw.textsize(page_text, font=page_font)[0]
-        draw.text(((A4_W - text_w) // 2, A4_H - 50), page_text, fill="black", font=page_font)
+        draw.text(((A4_W - text_w) // 2, A4_H - MARGIN_BOTTOM + 4), page_text, fill="black", font=page_font)
         out_images.append(canvas)
 
     out_dir = os.path.dirname(os.path.abspath(output_path))

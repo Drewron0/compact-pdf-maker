@@ -29,7 +29,7 @@ class HandoutGeneratorApp:
         self.style.configure("Header.TLabel", font=("Arial", 10, "bold"))
 
         # Status variable
-        self.status_var = tk.StringVar(value="Ready. Select input files/folder and click 'Load PDFs & Review Slides'.")
+        self.status_var = tk.StringVar(value="Ready. Select input files/folder and click 'Load Files & Review Slides'.")
 
         self._build_layout()
         self._setup_keybindings()
@@ -137,7 +137,7 @@ class HandoutGeneratorApp:
     def on_load_pdfs(self):
         pdf_paths = self.controls_panel.get_selected_pdf_paths()
         if not pdf_paths:
-            messagebox.showwarning("No PDFs Found", "No PDF files were found from your selection.")
+            messagebox.showwarning("No Supported Files Found", "No supported PDF, document, or image files were found from your selection.")
             return
 
         self.controls_panel.load_btn.config(state=tk.DISABLED)
@@ -161,8 +161,8 @@ class HandoutGeneratorApp:
             )
             
         except Exception as e:
-            messagebox.showerror("Error Loading PDFs", f"An error occurred while loading slides:\n{str(e)}")
-            self.status_var.set("Error loading PDFs.")
+            messagebox.showerror("Error Loading Files", f"An error occurred while loading slides:\n{str(e)}")
+            self.status_var.set("Error loading files.")
         finally:
             self.controls_panel.load_btn.config(state=tk.NORMAL)
 
@@ -176,7 +176,7 @@ class HandoutGeneratorApp:
             output_filename += ".pdf"
 
         output_path = os.path.join(output_dir, output_filename)
-        cols, rows, landscape = self.controls_panel.get_layout_config()
+        cols, rows, landscape, margin_mode = self.controls_panel.get_layout_config()
 
         self.review_panel.compile_btn.config(state=tk.DISABLED)
         self.status_var.set("Compiling Handout PDF...")
@@ -190,6 +190,7 @@ class HandoutGeneratorApp:
                 rows=rows,
                 landscape=landscape,
                 show_file_titles=self.controls_panel.get_show_file_titles(),
+                margin_mode=margin_mode,
             )
 
             if pages == 0:

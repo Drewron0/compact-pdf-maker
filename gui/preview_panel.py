@@ -34,11 +34,13 @@ class LayoutPreviewPanel(ttk.Frame):
         self._resize_timer = self.after(60, self.refresh_preview)
 
     def refresh_preview(self):
-        cols, rows, landscape = self.get_layout_config_fn()
+        cols, rows, landscape, margin_mode = self.get_layout_config_fn()
         
         avail_w = max(200, self.container.winfo_width() - 20)
         avail_h = max(200, self.container.winfo_height() - 20)
         
-        pil_img = generate_layout_preview(cols, rows, landscape, max_size=(avail_w, avail_h))
+        pil_img = generate_layout_preview(
+            cols, rows, landscape, max_size=(avail_w, avail_h), margin_mode=margin_mode
+        )
         self._tk_img = ImageTk.PhotoImage(pil_img)
         self.preview_lbl.config(image=self._tk_img)

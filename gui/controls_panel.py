@@ -3,6 +3,7 @@ import platform
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from typing import Callable, List
+from core.pdf_processor import SUPPORTED_EXTENSIONS, IMAGE_EXTENSIONS, DOCUMENT_EXTENSIONS
 
 
 class ControlsPanel(ttk.Frame):
@@ -30,6 +31,7 @@ class ControlsPanel(ttk.Frame):
         self.cols_var = tk.IntVar(value=4)
         self.rows_var = tk.IntVar(value=3)
         self.landscape_var = tk.BooleanVar(value=True)
+        self.margin_mode_var = tk.StringVar(value="Minimal")
 
         self.show_file_titles_var = tk.BooleanVar(value=True)
 
@@ -122,6 +124,13 @@ class ControlsPanel(ttk.Frame):
         ttk.Button(roster_btn_frame, text="Remove", command=self._remove_from_roster).pack(side=tk.LEFT, padx=(0, 4))
         ttk.Button(roster_btn_frame, text="Clear", command=self._clear_roster).pack(side=tk.RIGHT)
 
+        roster_sort_frame = ttk.Frame(self.roster_frame)
+        roster_sort_frame.pack(fill=tk.X, pady=(4, 0))
+        ttk.Button(roster_sort_frame, text="↑ Up", width=6, command=lambda: self._move_roster(-1)).pack(side=tk.LEFT, padx=(0, 3))
+        ttk.Button(roster_sort_frame, text="↓ Down", width=7, command=lambda: self._move_roster(1)).pack(side=tk.LEFT, padx=(0, 3))
+        ttk.Button(roster_sort_frame, text="Sort A-Z", width=8, command=lambda: self._sort_roster(False)).pack(side=tk.LEFT, padx=(0, 3))
+        ttk.Button(roster_sort_frame, text="Sort Z-A", width=8, command=lambda: self._sort_roster(True)).pack(side=tk.LEFT)
+
         ttk.Separator(scroll_content, orient="horizontal").pack(fill=tk.X, pady=10)
 
         # --- SECTION 2: OUTPUT SETTINGS ---
@@ -163,7 +172,20 @@ class ControlsPanel(ttk.Frame):
         ttk.Checkbutton(
             scroll_content, text="Landscape Orientation", variable=self.landscape_var,
             command=self.on_layout_change_callback
-        ).pack(anchor="w", pady=6)
+        ).pack(anchor="w", pady=(6, 2))
+
+        margin_frame = ttk.Frame(scroll_content)
+        margin_frame.pack(fill=tk.X, pady=(4, 2))
+        ttk.Label(margin_frame, text="Border / Margin:").pack(side=tk.LEFT, padx=(0, 6))
+        margin_combo = ttk.Combobox(
+            margin_frame,
+            textvariable=self.margin_mode_var,
+            values=["Borderless", "Minimal", "Normal"],
+            state="readonly",
+            width=12,
+        )
+        margin_combo.pack(side=tk.LEFT)
+        margin_combo.bind("<<ComboboxSelected>>", lambda e: self.on_layout_change_callback())
 
         ttk.Checkbutton(
             scroll_content,
@@ -172,7 +194,7 @@ class ControlsPanel(ttk.Frame):
         ).pack(anchor="w", pady=(6, 0))
 
         self.load_btn = ttk.Button(
-            scroll_content, text="Load PDFs & Review Slides",
+            scroll_content, text="Load Files & Review Slides",
             command=self.on_load_callback,
             takefocus=0
         )
@@ -202,13 +224,16 @@ class ControlsPanel(ttk.Frame):
 
     def _add_files_to_roster(self):
         initial_dir = self.saved_folder_path if os.path.isdir(self.saved_folder_path) else os.path.expanduser("~")
+        all_exts = " ".join(f"*{ext}" for ext in sorted(SUPPORTED_EXTENSIONS))
+        doc_exts = " ".join(f"*{ext}" for ext in sorted(DOCUMENT_EXTENSIONS))
+        img_exts = " ".join(f"*{ext}" for ext in sorted(IMAGE_EXTENSIONS))
         files = filedialog.askopenfilenames(
-            title="Select PDF and Image Files to Add",
+            title="Select PDF, Document, and Image Files",
             initialdir=initial_dir,
             filetypes=[
-                ("Supported Files", "*.pdf *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp"),
-                ("PDF Files", "*.pdf"),
-                ("Image Files", "*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp"),
+                ("Supported Files", all_exts),
+                ("Document Files", doc_exts),
+                ("Image Files", img_exts),
                 ("All Files", "*.*"),
             ],
         )
@@ -231,6 +256,37 @@ class ControlsPanel(ttk.Frame):
         self.saved_files_list.clear()
         self._refresh_roster_view()
 
+    def _move_roster(self, delta: int):
+        selected = sorted(self.roster_listbox.curselection())
+        if not selected:
+            return
+        if delta < 0 and selected[0] == 0:
+            return
+        if delta > 0 and selected[-1] == len(self.saved_files_list) - 1:
+            return
+
+        order = selected if delta < 0 else list(reversed(selected))
+        new_selection = []
+        for idx in order:
+            target = idx + delta
+            self.saved_files_list[idx], self.saved_files_list[target] = (
+                self.saved_files_list[target],
+                self.saved_files_list[idx],
+            )
+            new_selection.append(target)
+
+        self._refresh_roster_view()
+        for idx in new_selection:
+            self.roster_listbox.selection_set(idx)
+        if new_selection:
+            self.roster_listbox.see(new_selection[0])
+
+    def _sort_roster(self, reverse: bool = False):
+        if len(self.saved_files_list) < 2:
+            return
+        self.saved_files_list.sort(key=lambda p: os.path.basename(p).lower(), reverse=reverse)
+        self._refresh_roster_view()
+
     def _refresh_roster_view(self):
         self.roster_listbox.delete(0, tk.END)
         for f in self.saved_files_list:
@@ -248,11 +304,7 @@ class ControlsPanel(ttk.Frame):
         return self.show_file_titles_var.get()
 
     def get_selected_pdf_paths(self) -> List[str]:
-        """Returns PDF and image paths based on the active input mode."""
-        supported_extensions = {
-            ".pdf", ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"
-        }
-
+        """Returns supported document and image paths based on the active input mode."""
         if self.input_mode_var.get() == "folder":
             folder = self.folder_path_var.get().strip()
             self.saved_folder_path = folder
@@ -267,7 +319,7 @@ class ControlsPanel(ttk.Frame):
             return [
                 os.path.join(folder, filename)
                 for filename in sorted(os.listdir(folder))
-                if os.path.splitext(filename)[1].lower() in supported_extensions
+                if os.path.splitext(filename)[1].lower() in SUPPORTED_EXTENSIONS
                 and os.path.isfile(os.path.join(folder, filename))
             ]
 
@@ -275,7 +327,7 @@ class ControlsPanel(ttk.Frame):
             file_path
             for file_path in self.saved_files_list
             if os.path.isfile(file_path)
-            and os.path.splitext(file_path)[1].lower() in supported_extensions
+            and os.path.splitext(file_path)[1].lower() in SUPPORTED_EXTENSIONS
         ]
 
     def get_layout_config(self):
@@ -284,7 +336,10 @@ class ControlsPanel(ttk.Frame):
             rows = max(1, self.rows_var.get())
         except tk.TclError:
             cols, rows = 4, 3
-        return cols, rows, self.landscape_var.get()
+        margin_mode = self.margin_mode_var.get().strip().lower()
+        if margin_mode not in ("borderless", "minimal", "normal"):
+            margin_mode = "minimal"
+        return cols, rows, self.landscape_var.get(), margin_mode
 
     def get_output_config(self):
         return self.output_dir_var.get().strip(), self.output_name_var.get().strip()

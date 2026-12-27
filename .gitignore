@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 handouts_output/
 input/
+dist/
+build/
+*.spec
+.pytest_cache/

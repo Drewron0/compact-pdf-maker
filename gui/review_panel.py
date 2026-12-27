@@ -92,6 +92,17 @@ class SlideReviewPanel(ttk.Frame):
         ttk.Button(batch_bar, text="Skip Selected", takefocus=0,
                    command=lambda: self.set_selected_keep_state(False)).pack(side=tk.LEFT, padx=2)
 
+        ttk.Separator(batch_bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
+
+        ttk.Button(batch_bar, text="← Move", width=8, takefocus=0,
+                   command=lambda: self.move_selected_slides(-1)).pack(side=tk.LEFT, padx=2)
+        ttk.Button(batch_bar, text="Move →", width=8, takefocus=0,
+                   command=lambda: self.move_selected_slides(1)).pack(side=tk.LEFT, padx=2)
+        ttk.Button(batch_bar, text="Sort Name", width=10, takefocus=0,
+                   command=self.sort_slides_by_name).pack(side=tk.LEFT, padx=2)
+        ttk.Button(batch_bar, text="Reverse", width=8, takefocus=0,
+                   command=self.reverse_slides).pack(side=tk.LEFT, padx=2)
+
         # Main control bar
         ctrl_bar = ttk.Frame(self)
         ctrl_bar.pack(side=tk.BOTTOM, fill=tk.X, padx=8, pady=(4, 6))
@@ -348,6 +359,55 @@ class SlideReviewPanel(ttk.Frame):
             self.raw_slides[i]['kept'] = new_state
         self._refresh_ui()
 
+    def move_selected_slides(self, delta: int):
+        if len(self.raw_slides) < 2 or not self.selected_indices:
+            return
+        selected = sorted(self.selected_indices)
+        if delta < 0 and selected[0] == 0:
+            return
+        if delta > 0 and selected[-1] == len(self.raw_slides) - 1:
+            return
+
+        order = selected if delta < 0 else list(reversed(selected))
+        new_selected = set()
+        for idx in order:
+            target = idx + delta
+            self.raw_slides[idx], self.raw_slides[target] = (
+                self.raw_slides[target],
+                self.raw_slides[idx],
+            )
+            new_selected.add(target)
+
+        self.selected_indices = new_selected
+        self.current_idx = max(0, min(len(self.raw_slides) - 1, self.current_idx + delta))
+        self.anchor_idx = max(0, min(len(self.raw_slides) - 1, self.anchor_idx + delta))
+        self._render_filmstrip()
+        self.update_active_slide_display()
+        self._scroll_to_active()
+
+    def sort_slides_by_name(self):
+        if len(self.raw_slides) < 2:
+            return
+        self.raw_slides.sort(key=lambda s: (s['file_name'].lower(), s['slide_num']))
+        self.current_idx = 0
+        self.anchor_idx = 0
+        self.selected_indices = {0}
+        self._render_filmstrip()
+        self.update_active_slide_display()
+        self._scroll_to_active()
+
+    def reverse_slides(self):
+        if len(self.raw_slides) < 2:
+            return
+        total = len(self.raw_slides)
+        self.raw_slides.reverse()
+        self.current_idx = total - 1 - self.current_idx
+        self.anchor_idx = total - 1 - self.anchor_idx
+        self.selected_indices = {total - 1 - i for i in self.selected_indices}
+        self._render_filmstrip()
+        self.update_active_slide_display()
+        self._scroll_to_active()
+
     def nav_slide(self, delta: int, extend_selection: bool = False, preserve_ctrl: bool = False):
         if not self.raw_slides:
             return
@@ -389,9 +449,10 @@ class SlideReviewPanel(ttk.Frame):
 
         slide     = self.raw_slides[self.current_idx]
         total     = len(self.raw_slides)
+        kept_cnt  = sum(1 for s in self.raw_slides if s.get('kept', True))
         sel_count = len(self.selected_indices)
 
-        info = f"{slide['file_name']}   Slide {slide['slide_num']}  ({self.current_idx + 1} / {total})"
+        info = f"{slide['file_name']}   Slide {slide['slide_num']}  ({self.current_idx + 1} / {total})  |  Kept: {kept_cnt}/{total}"
         self.slide_info_lbl.config(text=info)
 
         if sel_count > 1:
