@@ -71,37 +71,40 @@ class SlideReviewPanel(ttk.Frame):
         self.canvas.bind("<Button-4>", self._h_scroll)
         self.canvas.bind("<Button-5>", self._h_scroll)
 
+        # Slide sorting / reorder toolbar
+        sort_bar = ttk.Frame(self)
+        sort_bar.pack(side=tk.BOTTOM, fill=tk.X, padx=8, pady=(2, 2))
+
+        ttk.Label(sort_bar, text="Reorder:", font=("Arial", 9)).pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Button(sort_bar, text="← Move", width=8, takefocus=0,
+                   command=lambda: self.move_selected_slides(-1)).pack(side=tk.LEFT, padx=2)
+        ttk.Button(sort_bar, text="Move →", width=8, takefocus=0,
+                   command=lambda: self.move_selected_slides(1)).pack(side=tk.LEFT, padx=2)
+        ttk.Button(sort_bar, text="Sort Name", width=10, takefocus=0,
+                   command=self.sort_slides_by_name).pack(side=tk.LEFT, padx=2)
+        ttk.Button(sort_bar, text="Reverse", width=8, takefocus=0,
+                   command=self.reverse_slides).pack(side=tk.LEFT, padx=2)
+
         # Batch selection toolbar
         batch_bar = ttk.Frame(self)
         batch_bar.pack(side=tk.BOTTOM, fill=tk.X, padx=8, pady=(4, 2))
 
         self.sel_count_lbl = ttk.Label(batch_bar, text="No slides loaded", font=("Arial", 9))
-        self.sel_count_lbl.pack(side=tk.LEFT, padx=(0, 12))
+        self.sel_count_lbl.pack(side=tk.LEFT, padx=(0, 10))
 
-        ttk.Button(batch_bar, text="Select All", width=10, takefocus=0,
+        ttk.Button(batch_bar, text="Select All", width=9, takefocus=0,
                    command=self.select_all).pack(side=tk.LEFT, padx=2)
-        ttk.Button(batch_bar, text="Clear", width=8, takefocus=0,
+        ttk.Button(batch_bar, text="Clear", width=6, takefocus=0,
                    command=self.clear_selection).pack(side=tk.LEFT, padx=2)
-        ttk.Button(batch_bar, text="Invert", width=8, takefocus=0,
+        ttk.Button(batch_bar, text="Invert", width=6, takefocus=0,
                    command=self.invert_selection).pack(side=tk.LEFT, padx=2)
 
-        ttk.Separator(batch_bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
+        ttk.Separator(batch_bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=6)
 
         ttk.Button(batch_bar, text="Keep Selected", takefocus=0,
                    command=lambda: self.set_selected_keep_state(True)).pack(side=tk.LEFT, padx=2)
         ttk.Button(batch_bar, text="Skip Selected", takefocus=0,
                    command=lambda: self.set_selected_keep_state(False)).pack(side=tk.LEFT, padx=2)
-
-        ttk.Separator(batch_bar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
-
-        ttk.Button(batch_bar, text="← Move", width=8, takefocus=0,
-                   command=lambda: self.move_selected_slides(-1)).pack(side=tk.LEFT, padx=2)
-        ttk.Button(batch_bar, text="Move →", width=8, takefocus=0,
-                   command=lambda: self.move_selected_slides(1)).pack(side=tk.LEFT, padx=2)
-        ttk.Button(batch_bar, text="Sort Name", width=10, takefocus=0,
-                   command=self.sort_slides_by_name).pack(side=tk.LEFT, padx=2)
-        ttk.Button(batch_bar, text="Reverse", width=8, takefocus=0,
-                   command=self.reverse_slides).pack(side=tk.LEFT, padx=2)
 
         # Main control bar
         ctrl_bar = ttk.Frame(self)
@@ -130,7 +133,7 @@ class SlideReviewPanel(ttk.Frame):
 
         self.viewer_container.bind("<Configure>", self._on_viewer_resize)
 
-        for w in (self, self.viewer_container, self.big_img_lbl, self.canvas, self.filmstrip_inner, batch_bar, ctrl_bar):
+        for w in (self, self.viewer_container, self.big_img_lbl, self.canvas, self.filmstrip_inner, sort_bar, batch_bar, ctrl_bar):
             w.bind("<Button-1>", lambda e: self.clear_input_focus(), add="+")
 
         # Setup top-level window key bindings
