@@ -80,16 +80,13 @@ class SlideReviewPanel(ttk.Frame):
         tb_card.pack(side=tk.BOTTOM, fill=tk.X, padx=8, pady=(0, 6))
         tb = tb_card.body
 
-        # Row 1: Slide info, Edit, Text Drawer, Compile CTA
+        # Row 1: Action buttons packed FIRST on right so they never clip, then slide info on left
         r1 = tk.Frame(tb, bg=theme.BG_CARD)
         r1.pack(fill=tk.X, pady=(0, 4))
 
-        self.slide_info_lbl = ttk.Label(r1, text="No slides loaded", style="CardTitle.TLabel")
-        self.slide_info_lbl.pack(side=tk.LEFT, padx=(2, 8))
-
         self.compile_btn = ttk.Button(
             r1,
-            text="Compile PDF",
+            text="Compile",
             image=theme.get_icon("export", 15, "#FFFFFF"),
             compound=tk.LEFT,
             style="Accent.TButton",
@@ -124,6 +121,9 @@ class SlideReviewPanel(ttk.Frame):
         )
         self.edit_btn.pack(side=tk.RIGHT, padx=2)
         theme.attach_tooltip(self.edit_btn, "Add text, images, highlights, or arrows to this slide (or double-click slide)")
+
+        self.slide_info_lbl = ttk.Label(r1, text="No slides loaded", style="CardTitle.TLabel")
+        self.slide_info_lbl.pack(side=tk.LEFT, padx=(2, 6), fill=tk.X, expand=True)
 
         # Row 2: Compact icon tools + Special Slide Size + Section dropdown
         r2 = tk.Frame(tb, bg=theme.BG_CARD)
@@ -669,8 +669,8 @@ class SlideReviewPanel(ttk.Frame):
         total = len(self.raw_slides)
         kept_cnt = sum(1 for s in self.raw_slides if s.get("kept", True))
         fname = slide["file_name"]
-        short_name = fname if len(fname) <= 28 else fname[:25] + "…"
-        self.slide_info_lbl.configure(text=f"{short_name}  #{slide['slide_num']}  ({self.current_idx + 1}/{total})  •  Kept {kept_cnt}/{total}")
+        short_name = fname if len(fname) <= 18 else fname[:15] + "…"
+        self.slide_info_lbl.configure(text=f"{short_name} #{slide['slide_num']}  ({kept_cnt}/{total} kept)")
         self.sel_count_lbl.configure(text=f"{len(self.selected_indices)} sel")
 
         # Sync dropdowns with current slide

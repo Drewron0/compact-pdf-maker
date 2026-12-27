@@ -131,13 +131,29 @@ def apply_ttk_theme(root: tk.Tk) -> ttk.Style:
         background=BG_CARD_ALT,
         foreground=TEXT_PRIMARY,
         bordercolor=BORDER_SOFT,
-        padding=(6, 4),
+        padding=(5, 4),
         relief="flat",
     )
     style.map(
         "Soft.TButton",
         background=[("active", ACCENT_SOFT), ("pressed", "#DBEAFE")],
         foreground=[("active", ACCENT)],
+    )
+
+    style.configure(
+        "Tool.TButton",
+        font=FONT_SMALL_BOLD,
+        background=BG_CARD,
+        foreground=TEXT_PRIMARY,
+        bordercolor=BORDER_SOFT,
+        padding=(3, 5),
+        relief="flat",
+    )
+    style.map(
+        "Tool.TButton",
+        background=[("active", ACCENT_SOFT), ("pressed", "#DBEAFE")],
+        foreground=[("active", ACCENT)],
+        bordercolor=[("active", ACCENT)],
     )
 
     style.configure(

@@ -65,8 +65,8 @@ class ControlsPanel(ttk.Frame):
         self._build_ui()
 
     def _build_ui(self):
-        self.configure(width=352)
-        canvas = tk.Canvas(self, bg=theme.BG_APP, bd=0, highlightthickness=0, width=332)
+        self.configure(width=356)
+        canvas = tk.Canvas(self, bg=theme.BG_APP, bd=0, highlightthickness=0, width=342)
         scrollbar = ttk.Scrollbar(self, orient="vertical", command=canvas.yview)
         scroll_content = tk.Frame(canvas, bg=theme.BG_APP, padx=8, pady=6)
 
@@ -103,16 +103,16 @@ class ControlsPanel(ttk.Frame):
 
         tools_bar = tk.Frame(scroll_content, bg=theme.BG_APP)
         tools_bar.pack(fill=tk.X, pady=(0, 8))
-        b_i2p = ttk.Button(tools_bar, text="Img→PDF", image=theme.get_icon("image", 15, theme.ACCENT), compound=tk.LEFT, style="Soft.TButton", command=self.on_open_img2pdf, takefocus=0)
-        b_i2p.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 3))
+        b_i2p = ttk.Button(tools_bar, text="Img→PDF", width=0, image=theme.get_icon("image", 14, theme.ACCENT), compound=tk.LEFT, style="Tool.TButton", command=self.on_open_img2pdf, takefocus=0)
+        b_i2p.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 2))
         theme.attach_tooltip(b_i2p, "Convert images directly into a PDF")
 
-        b_cam = ttk.Button(tools_bar, text="Camera", image=theme.get_icon("camera", 15, theme.ACCENT), compound=tk.LEFT, style="Soft.TButton", command=self.on_open_camera, takefocus=0)
-        b_cam.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=3)
+        b_cam = ttk.Button(tools_bar, text="Cam", width=0, image=theme.get_icon("camera", 14, theme.ACCENT), compound=tk.LEFT, style="Tool.TButton", command=self.on_open_camera, takefocus=0)
+        b_cam.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=2)
         theme.attach_tooltip(b_cam, "Capture photo from camera into handout")
 
-        b_sec = ttk.Button(tools_bar, text="Sections", image=theme.get_icon("sections", 15, theme.ACCENT), compound=tk.LEFT, style="Soft.TButton", command=self.on_open_sections, takefocus=0)
-        b_sec.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(3, 0))
+        b_sec = ttk.Button(tools_bar, text="Sections", width=0, image=theme.get_icon("sections", 14, theme.ACCENT), compound=tk.LEFT, style="Tool.TButton", command=self.on_open_sections, takefocus=0)
+        b_sec.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(2, 0))
         theme.attach_tooltip(b_sec, "Manage document sections & per-section page sizes")
 
         # --- CARD 1: INPUT SELECTION ---
@@ -204,7 +204,7 @@ class ControlsPanel(ttk.Frame):
         hdr2 = tk.Frame(b2, bg=theme.BG_CARD)
         hdr2.pack(fill=tk.X, pady=(0, 4))
         tk.Label(hdr2, image=theme.get_icon("export", 15, theme.ACCENT), bg=theme.BG_CARD).pack(side=tk.LEFT, padx=(0, 5))
-        ttk.Label(hdr2, text="2. Output (Filename Required)", style="CardTitle.TLabel").pack(side=tk.LEFT)
+        ttk.Label(hdr2, text="2. Output Settings", style="CardTitle.TLabel").pack(side=tk.LEFT)
 
         out_row = tk.Frame(b2, bg=theme.BG_CARD)
         out_row.pack(fill=tk.X, pady=(2, 5))
