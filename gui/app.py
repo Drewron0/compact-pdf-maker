@@ -168,11 +168,13 @@ class HandoutGeneratorApp:
 
     def on_compile_pdf(self):
         output_dir, output_filename = self.controls_panel.get_output_config()
-        if not output_dir or not output_filename:
-            messagebox.showerror("Error", "Please provide a valid output directory and filename.")
+        if not output_dir:
+            messagebox.showerror("Missing Output Folder", "Please select a valid output directory before compiling.")
             return
-
-        if not output_filename.lower().endswith(".pdf"):
+        if not output_filename:
+            messagebox.showwarning("Filename Required", "Please enter an output filename before compiling (for example: week1_notes.pdf).")
+            return
+        if os.path.splitext(output_filename)[1].lower() != ".pdf":
             output_filename += ".pdf"
 
         output_path = os.path.join(output_dir, output_filename)

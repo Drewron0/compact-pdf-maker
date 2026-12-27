@@ -27,7 +27,7 @@ class ControlsPanel(ttk.Frame):
         self.input_mode_var = tk.StringVar(value="folder")
         self.folder_path_var = tk.StringVar(value=self.saved_folder_path)
         self.output_dir_var = tk.StringVar(value=os.path.abspath("./handouts_output"))
-        self.output_name_var = tk.StringVar(value="handout.pdf")
+        self.output_name_var = tk.StringVar(value="")
         self.cols_var = tk.IntVar(value=4)
         self.rows_var = tk.IntVar(value=3)
         self.landscape_var = tk.BooleanVar(value=True)
@@ -142,8 +142,11 @@ class ControlsPanel(ttk.Frame):
         ttk.Entry(out_dir_frame, textvariable=self.output_dir_var).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 5))
         ttk.Button(out_dir_frame, text="Browse...", command=self._browse_output).pack(side=tk.RIGHT)
 
-        ttk.Label(scroll_content, text="Output Filename:").pack(anchor="w")
-        ttk.Entry(scroll_content, textvariable=self.output_name_var).pack(fill=tk.X, pady=(2, 10))
+        ttk.Label(scroll_content, text="Output Filename (required):").pack(anchor="w")
+        ttk.Entry(scroll_content, textvariable=self.output_name_var).pack(fill=tk.X, pady=(2, 2))
+        ttk.Label(
+            scroll_content, text="Example: week1_notes.pdf", foreground="#64748b", font=("Arial", 8)
+        ).pack(anchor="w", pady=(0, 8))
 
         ttk.Separator(scroll_content, orient="horizontal").pack(fill=tk.X, pady=10)
 
