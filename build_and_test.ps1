@@ -8,7 +8,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 
 Write-Host "==> 1. Syntax check..." -ForegroundColor Cyan
-python -m py_compile main.py core/pdf_processor.py gui/app.py gui/controls_panel.py gui/preview_panel.py gui/review_panel.py
+python -m py_compile main.py core/layout_config.py core/annotations.py core/pdf_processor.py gui/theme.py gui/app.py gui/controls_panel.py gui/preview_panel.py gui/review_panel.py gui/slide_editor.py gui/image_to_pdf_dialog.py gui/camera_dialog.py gui/sections_dialog.py
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "==> 2. Running pytest..." -ForegroundColor Cyan
